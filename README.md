@@ -5,7 +5,7 @@
 
 Application for measuring current vs temperature: TCM-X107 temperature controller (USB → RS-232) and Keithley 6487 picoammeter (GPIB via NI-VISA) with real-time graphs and tab-separated data export.
 
-<img width="1314" height="891" alt="image" src="https://github.com/user-attachments/assets/f97305aa-6287-4ddd-8e2e-730c4f0407b9" />
+<img width="1314" height="891" alt="image" src="https://github.com/user-attachments/assets/bbba7610-fc20-4b31-94b6-cc53caedf5cf" />
 
 ---
 
@@ -40,6 +40,7 @@ Application for measuring current vs temperature: TCM-X107 temperature controlle
 
 ### Mandatory hardware
 - TCM-X107, connected via USB -> RS-232 (virtual COM port)
+<img width="702" height="399" alt="image" src="https://github.com/user-attachments/assets/b367669c-3c7d-463e-b138-09e5a9daf882" />
 
 ### Optional hardware
 - Keithley 6487, connected via GPIB (National Instruments PCIe-GPIB or similar)
@@ -90,27 +91,29 @@ Ports and addresses can also be changed directly in the program window – they 
 
 ```
 tcm_x107/
-├── main.py                 # Entry point (QApplication)
-├── config.py               # Ports, addresses, limits, export settings
-├── requirements.txt        # Dependencies
+├── main.py                       # Entry point (QApplication)
+├── config.py                     # Ports, addresses, limits, export settings
+├── requirements.txt              # Dependencies
 │
-├── instruments/            # Hardware drivers
-│   ├── tcm_x107.py         # TCM-X107 (serial port)
-│   └── keithley_6487.py    # Keithley 6487 (GPIB/VISA)
+├── instruments/                  # Hardware drivers
+│   ├── tcm_x107.py               # TCM-X107 (serial port)
+│   └── keithley_6487.py          # Keithley 6487 (GPIB/VISA)
 │
-├── core/                   # Business logic
-│   ├── controller.py       # Temperature profile (target, hold, emergency stop)
-│   ├── data_manager.py     # Export points to .txt; also holds PlotDecimator for dynamic decimation
-│   ├── math_processing.py  # Median filtering, outliers, confidence interval
-│   ├── settings_manager.py # Settings saving (settings.json)
-│   └── settings.json       # User settings (created on first save)
+├── core/                         # Business logic
+│   ├── controller.py             # Temperature profile (target, hold, emergency stop)
+│   ├── data_manager.py           # Export points to .txt; also holds PlotDecimator for dynamic decimation
+│   ├── math_processing.py        # Median filtering, outliers, confidence interval
+│   ├── settings_manager.py       # Settings saving (settings.json)
+│   └── settings.json             # User settings (created on first save)
 │
-├── gui/                    # Interface (single window)
-│   ├── window.py           # Main window: controls on the left, graphs on the right
-│   ├── i18n.py             # Internationalization (en / ru)
-│   └── themes.py           # Themes: system / light / dark
+├── gui/                          # Interface (single window)
+│   ├── window.py                 # Main window: controls on the left, graphs on the right
+│   ├── i18n.py                   # Internationalization (en / ru)
+│   ├── themes.py                 # Themes: system / light / dark
+│   ├── tcm_settings.py           # Advanced TCM-X107 settings
+│   └── tcm_param_descriptions.py # Descriptions of TCM-X107 parameters
 │
-└── data/                   # Measurements folder (created automatically)
+└── data/                         # Measurements folder (created automatically)
 ```
 
 ---
