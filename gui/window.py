@@ -26,6 +26,8 @@ from PyQt6.QtGui import QCloseEvent, QFont, QFontMetrics  # noqa: E402
 import pyqtgraph as pg  # noqa: E402
 import gui.i18n as i18n  # noqa: E402
 
+from gui.tcm_settings import TcmSettingsDialog  # noqa: E402
+
 from config import (
     TCM_PORT, TCM_BAUDRATE, TCM_TIMEOUT, TCM_WRITE_TIMEOUT,
     KEITHLEY_VISA_ADDRESS, KEITHLEY_TIMEOUT_MS,
@@ -517,15 +519,24 @@ class MainWindow(QMainWindow):
         self.chk_sw = QCheckBox()
         self.chk_sw.stateChanged.connect(self._toggle_sw)
         out_layout.addWidget(self.chk_sw)
-        self.chk_oe = QCheckBox()
-        self.chk_oe.stateChanged.connect(self._toggle_oe)
-        out_layout.addWidget(self.chk_oe)
+        # OE is now a lamp (indicator) – it reflects the instrument's actual
+        # amplifier enable state (TC1:TCOE?), not a user toggle.
+        self.lbl_oe = QLabel()
+        self.lbl_oe.setFixedSize(24, 24)
+        self.lbl_oe.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_oe.setStyleSheet(
+            "background-color: #666666; border-radius: 12px; border: 1px solid #333333;"
+        )
+        self.lbl_oe.setToolTip(tr("lamp.oe"))
+        out_layout.addWidget(self.lbl_oe)
+        self.lbl_oe_text = QLabel()
+        out_layout.addWidget(self.lbl_oe_text)
+        out_layout.addStretch()
         tcm_layout.addLayout(out_layout)
 
-        self.btn_emergency = QPushButton()
-        self.btn_emergency.setStyleSheet("background-color: #ff4444; color: white; font-weight: bold;")
-        self.btn_emergency.clicked.connect(self._emergency_stop)
-        tcm_layout.addWidget(self.btn_emergency)
+        self.btn_tcm_settings = QPushButton()
+        self.btn_tcm_settings.clicked.connect(self._open_tcm_settings)
+        tcm_layout.addWidget(self.btn_tcm_settings)
 
         self.lbl_setpoint_temp = QLabel()
         tcm_layout.addWidget(self.lbl_setpoint_temp)
@@ -540,6 +551,11 @@ class MainWindow(QMainWindow):
         tcm_layout.addWidget(self.lbl_actual_i)
         self.lbl_info = QLabel()
         tcm_layout.addWidget(self.lbl_info)
+
+        self.btn_emergency = QPushButton()
+        self.btn_emergency.setStyleSheet("background-color: #ff4444; color: white; font-weight: bold;")
+        self.btn_emergency.clicked.connect(self._emergency_stop)
+        tcm_layout.addWidget(self.btn_emergency)
 
         self.tcm_group.setLayout(tcm_layout)
         left_layout.addWidget(self.tcm_group)
@@ -892,10 +908,18 @@ class MainWindow(QMainWindow):
             return
         self.tcm.set_sw(1 if state else 0)
 
-    def _toggle_oe(self, state) -> None:
-        if self.tcm is None:
-            return
-        self.tcm.set_oe(1 if state else 0)
+    def _update_oe_lamp(self, oe_state: int) -> None:
+        """Update the OE lamp color and text from the instrument's TCOE state."""
+        if oe_state == 1:
+            self.lbl_oe.setStyleSheet(
+                "background-color: #00aa00; border-radius: 12px; border: 1px solid #005500;"
+            )
+            self.lbl_oe_text.setText(tr("lamp.oe.on"))
+        else:
+            self.lbl_oe.setStyleSheet(
+                "background-color: #666666; border-radius: 12px; border: 1px solid #333333;"
+            )
+            self.lbl_oe_text.setText(tr("lamp.oe.off"))
 
     def _emergency_stop(self) -> None:
         if self._worker is not None:
@@ -914,7 +938,7 @@ class MainWindow(QMainWindow):
         self.btn_start_profile.setEnabled(True)
         self.btn_stop_profile.setEnabled(False)
         self.chk_sw.setChecked(False)
-        self.chk_oe.setChecked(False)
+        self._update_oe_lamp(0)
         self.btn_start_meas.setChecked(False)
         self.btn_start_meas.setText(tr("btn.start_meas"))
         self.statusBar.showMessage(tr("msg.emergency_stop"))
@@ -937,6 +961,14 @@ class MainWindow(QMainWindow):
         else:
             QMessageBox.warning(
                 self, tr("dlg.emergency_title"), "\n".join(lines))
+
+    def _open_tcm_settings(self) -> None:
+        """Open the TCM-X107 settings dialog with all 44 protocol parameters."""
+        if self.tcm is None or not self.tcm.is_connected:
+            QMessageBox.warning(self, tr("err.title_tcm"), tr("err.connect_tcm_first"))
+            return
+        dlg = TcmSettingsDialog(self.tcm, self)
+        dlg.exec()
 
     def _toggle_keithley_connection(self) -> None:
         if self.btn_connect_keithley.isChecked():
@@ -1356,6 +1388,13 @@ class MainWindow(QMainWindow):
                 voltage = self.tcm.get_actual_voltage()
                 tcm_current = self.tcm.get_actual_current()
                 info_raw = self.tcm.get_info()
+                # Read actual amplifier enable state (TC1:TCOE?)
+                oe_state = None
+                try:
+                    oe_state = self.tcm.get_oe()
+                    self._update_oe_lamp(oe_state)
+                except Exception:
+                    pass
                 if "NOFAULT" in info_raw:
                     info_text = tr("lbl.info.no_fault")
                 else:
@@ -1368,6 +1407,24 @@ class MainWindow(QMainWindow):
                 self.lbl_info.setText(f"{tr('lbl.info')}: {info_text}")
                 if self.controller is not None and not self.controller.is_running():
                     self._on_profile_update(temp, set_val)
+
+                # --- Output-loss detection ---------------------------------
+                # If the user has SW on but the instrument has turned off the
+                # amplifier (TCOE=0) – e.g. due to current/voltage limiting or
+                # a protection trip – uncheck SW and warn the user.
+                if oe_state is not None and oe_state == 0 and self.chk_sw.isChecked():
+                    self.chk_sw.blockSignals(True)
+                    self.chk_sw.setChecked(False)
+                    self.chk_sw.blockSignals(False)
+                    try:
+                        self.tcm.set_sw(0)
+                    except Exception:
+                        pass
+                    QMessageBox.warning(
+                        self, tr("dlg.tcm_settings_title"),
+                        tr("warn.tcm_output_off"),
+                    )
+
             except Exception:
                 pass
 
@@ -1433,8 +1490,9 @@ class MainWindow(QMainWindow):
         self.btn_start_profile.setText(tr("btn.start_profile"))
         self.btn_stop_profile.setText(tr("btn.stop_profile"))
         self.chk_sw.setText(tr("chk.sw"))
-        self.chk_oe.setText(tr("chk.oe"))
+        self.lbl_oe_text.setText(tr("lamp.oe.off"))
         self.btn_emergency.setText(tr("btn.emergency"))
+        self.btn_tcm_settings.setText(tr("btn.tcm_settings"))
         self.lbl_setpoint_temp.setText(f"{tr('lbl.setpoint_temp')}: -- °C")
         self.lbl_actual_temp.setText(f"{tr('lbl.actual_temp')}: -- °C")
         self.lbl_set_temp.setText(f"{tr('lbl.set_temp')}: -- °C")

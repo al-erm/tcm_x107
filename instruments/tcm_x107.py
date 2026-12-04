@@ -119,8 +119,7 @@ class TCMX107:
         return float(raw)
 
     def set_adjust_temp(self, value: float) -> None:
-        text = f"{value:.2f}".replace(",", ".")  # noqa: E231
-        self.set(f"TC1:TCADJUSTTEMP={text}")  # noqa: E231
+        self.set(f"TC1:TCADJUSTTEMP={f'{value:.2f}'}")
 
     def get_adjust_temp(self) -> float:
         raw = self.query("TC1:TCADJUSTTEMP?")
@@ -173,19 +172,22 @@ class TCMX107:
         raw = self.query("TC1:TCMODE?")
         return int(raw)
 
+    def set_mode(self, value: int) -> None:
+        self.set(f"TC1:TCMODE={int(value)}")
+
     def get_sw(self) -> int:
         raw = self.query("TC1:TCSW?")
         return int(raw)
 
     def set_sw(self, state: int) -> None:
-        self.set(f"TC1:TCSW={int(state)}")  # noqa: E231
+        self.set(f"TC1:TCSW={int(state)}")
 
     def get_oe(self) -> int:
         raw = self.query("TC1:TCOE?")
         return int(raw)
 
     def set_oe(self, state: int) -> None:
-        self.set(f"TC1:TCOE={int(state)}")  # noqa: E231
+        self.set(f"TC1:TCOE={int(state)}")
 
     def get_set_voltage(self) -> float:
         raw = self.query("TC1:TCSETVOLTAGE?")
@@ -207,6 +209,331 @@ class TCMX107:
     def get_model(self) -> str:
         raw = self.query("SYSTEM:SYSMODEL?")
         return raw
+
+    def get_actual_sys_voltage(self) -> float:
+        raw = self.query("SYSTEM:SYSPVIN?")
+        return float(raw)
+
+    # --- Sensor / calibration ------------------------------------------ #
+    def get_temp_sensor(self) -> int:
+        raw = self.query("TC1:TCTEMPSENSOR?")
+        return int(raw)
+
+    def set_temp_sensor(self, value: int) -> None:
+        self.set(f"TC1:TCTEMPSENSOR={int(value)}")
+
+    def get_sensor_offset(self) -> float:
+        raw = self.query("TC1:TCSENSOROFFSET?")
+        return float(raw)
+
+    def set_sensor_offset(self, value: float) -> None:
+        self.set(f"TC1:TCSENSOROFFSET={f'{value:.4f}'}")
+
+    def get_r0(self) -> float:
+        raw = self.query("TC1:TCR0?")
+        return float(raw)
+
+    def set_r0(self, value: float) -> None:
+        self.set(f"TC1:TCR0={f'{value:.4f}'}")
+
+    def get_rs(self) -> float:
+        raw = self.query("TC1:TCRS?")
+        return float(raw)
+
+    def set_rs(self, value: float) -> None:
+        self.set(f"TC1:TCRS={f'{value:.4f}'}")
+
+    def get_ntc_cal(self) -> int:
+        raw = self.query("TC1:TCNTCCAL?")
+        return int(raw)
+
+    def set_ntc_cal(self, value: int) -> None:
+        self.set(f"TC1:TCNTCCAL={int(value)}")
+
+    def get_ntc_beta(self) -> float:
+        raw = self.query("TC1:TCNTCBETA?")
+        return float(raw)
+
+    def set_ntc_beta(self, value: float) -> None:
+        self.set(f"TC1:TCNTCBETA={f'{value:.1f}'}")
+
+    def get_ntc_c1(self) -> float:
+        raw = self.query("TC1:TCNTCC1?")
+        return float(raw)
+
+    def set_ntc_c1(self, value: float) -> None:
+        self.set(f"TC1:TCNTCC1={f'{value:.4f}'}")
+
+    def get_ntc_c2(self) -> float:
+        raw = self.query("TC1:TCNTCC2?")
+        return float(raw)
+
+    def set_ntc_c2(self, value: float) -> None:
+        self.set(f"TC1:TCNTCC2={f'{value:.4f}'}")
+
+    def get_ntc_c3(self) -> float:
+        raw = self.query("TC1:TCNTCC3?")
+        return float(raw)
+
+    def set_ntc_c3(self, value: float) -> None:
+        self.set(f"TC1:TCNTCC3={f'{value:.4f}'}")
+
+    def get_ptc_a(self) -> float:
+        raw = self.query("TC1:TCPTC1?")
+        return float(raw)
+
+    def set_ptc_a(self, value: float) -> None:
+        self.set(f"TC1:TCPTC1={f'{value:.5f}'}")
+
+    def get_ptc_b(self) -> float:
+        raw = self.query("TC1:TCPTC2?")
+        return float(raw)
+
+    def set_ptc_b(self, value: float) -> None:
+        self.set(f"TC1:TCPTC2={f'{value:.5f}'}")
+
+    # --- PID ----------------------------------------------------------- #
+    def get_pid_type(self) -> int:
+        raw = self.query("TC1:TCPIDTYPE?")
+        return int(raw)
+
+    def set_pid_type(self, value: int) -> None:
+        self.set(f"TC1:TCPIDTYPE={int(value)}")
+
+    def get_pid_p(self) -> float:
+        raw = self.query("TC1:TCP?")
+        return float(raw)
+
+    def set_pid_p(self, value: float) -> None:
+        self.set(f"TC1:TCP={f'{value:.3f}'}")
+
+    def get_pid_ti(self) -> float:
+        raw = self.query("TC1:TCTI?")
+        return float(raw)
+
+    def set_pid_ti(self, value: float) -> None:
+        self.set(f"TC1:TCTI={f'{value:.2f}'}")
+
+    def get_pid_td(self) -> float:
+        raw = self.query("TC1:TCTD?")
+        return float(raw)
+
+    def set_pid_td(self, value: float) -> None:
+        self.set(f"TC1:TCTD={f'{value:.2f}'}")
+
+    def get_ctrl_interval(self) -> int:
+        raw = self.query("TC1:TCCTRLINTERVAL?")
+        return int(raw)
+
+    def set_ctrl_interval(self, value: int) -> None:
+        self.set(f"TC1:TCCTRLINTERVAL={int(value)}")
+
+    def get_pid_cal(self) -> int:
+        raw = self.query("TC1:TCPIDCAL?")
+        return int(raw)
+
+    def set_pid_cal(self, value: int) -> None:
+        self.set(f"TC1:TCPIDCAL={int(value)}")
+
+    def get_tune_status(self) -> int:
+        raw = self.query("TC1:TCTUNESTATUS?")
+        return int(raw)
+
+    def get_pid_window(self) -> float:
+        raw = self.query("TC1:TCPIDWINDOW?")
+        return float(raw)
+
+    def set_pid_window(self, value: float) -> None:
+        self.set(f"TC1:TCPIDWINDOW={f'{value:.3f}'}")
+
+    def get_pid_acc_window(self) -> float:
+        raw = self.query("TC1:TCPIDACCWINDOW?")
+        return float(raw)
+
+    def set_pid_acc_window(self, value: float) -> None:
+        self.set(f"TC1:TCPIDACCWINDOW={f'{value:.3f}'}")
+
+    # --- Memory ---------------------------------------------------------- #
+    def get_mem_wp(self) -> int:
+        raw = self.query("MEMORY:MEMWP?")
+        return int(raw)
+
+    def set_mem_wp(self, value: int) -> None:
+        self.set(f"MEMORY:MEMWP={int(value)}")
+
+    # --- Temperature limits / step / digits (setters) ------------------- #
+    def set_max_set_temp(self, value: float) -> None:
+        self.set(f"TC1:TCMAXSETTEMP={f'{value:.2f}'}")
+
+    def set_min_set_temp(self, value: float) -> None:
+        self.set(f"TC1:TCMINSETTEMP={f'{value:.2f}'}")
+
+    def set_step_temp(self, value: float) -> None:
+        self.set(f"TC1:TCSTEPTEMP={f'{value:.3f}'}")
+
+    def set_decimal_digits(self, value: int) -> None:
+        self.set(f"TC1:TCDECIMALDIGITS={int(value)}")
+
+    # --- OCP (over-current protection) ---------------------------------- #
+    def get_adjust_ocpc(self) -> float:
+        raw = self.query("TC1:TCADJUSTOCPC?")
+        return float(raw)
+
+    def set_adjust_ocpc(self, value: float) -> None:
+        self.set(f"TC1:TCADJUSTOCPC={f'{value:.2f}'}")
+
+    def get_ocpc(self) -> float:
+        raw = self.query("TC1:TCOCPC?")
+        return float(raw)
+
+    def get_ocef(self) -> int:
+        raw = self.query("TC1:TCOCEF?")
+        return int(raw)
+
+    def get_ovpv(self) -> float:
+        raw = self.query("TC1:TCOVPV?")
+        return float(raw)
+
+    def get_ovpf(self) -> int:
+        raw = self.query("TC1:TCOVEF?")
+        return int(raw)
+
+    def get_ocle(self) -> int:
+        raw = self.query("TC1:TCOCLE?")
+        return int(raw)
+
+    def set_ocle(self, value: int) -> None:
+        self.set(f"TC1:TCOCLE={int(value)}")
+
+    def get_oclc(self) -> float:
+        raw = self.query("TC1:TCOCLC?")
+        return float(raw)
+
+    # --- OTP (over-temperature protection) ------------------------------ #
+    def get_otpe(self) -> int:
+        raw = self.query("TC1:TCOTPE?")
+        return int(raw)
+
+    def set_otpe(self, value: int) -> None:
+        self.set(f"TC1:TCOTPE={int(value)}")
+
+    def get_otp_mode(self) -> int:
+        raw = self.query("TC1:TCOTPMODE?")
+        return int(raw)
+
+    def set_otp_mode(self, value: int) -> None:
+        self.set(f"TC1:TCOTPMODE={int(value)}")
+
+    def get_otp_lt(self) -> float:
+        raw = self.query("TC1:TCOTPLT?")
+        return float(raw)
+
+    def set_otp_lt(self, value: float) -> None:
+        self.set(f"TC1:TCOTPLT={f'{value:.2f}'}")
+
+    def get_otp_ht(self) -> float:
+        raw = self.query("TC1:TCOTPHT?")
+        return float(raw)
+
+    def set_otp_ht(self, value: float) -> None:
+        self.set(f"TC1:TCOTPHT={f'{value:.2f}'}")
+
+    def get_otp_hyst(self) -> float:
+        raw = self.query("TC1:TCOTPHYS?")
+        return float(raw)
+
+    def set_otp_hyst(self, value: float) -> None:
+        self.set(f"TC1:TCOTPHYS={f'{value:.2f}'}")
+
+    def get_otpf(self) -> float:
+        raw = self.query("TC1:TCOTEF?")
+        return float(raw)
+
+    # --- Auto-recovery --------------------------------------------------- #
+    def get_are(self) -> int:
+        raw = self.query("TC1:TCARE?")
+        return int(raw)
+
+    def set_are(self, value: int) -> None:
+        self.set(f"TC1:TCARE={int(value)}")
+
+    def get_max_ar(self) -> int:
+        raw = self.query("TC1:TCMAXAR?")
+        return int(raw)
+
+    def set_max_ar(self, value: int) -> None:
+        self.set(f"TC1:TCMAXAR={int(value)}")
+
+    def get_arcnt(self) -> int:
+        raw = self.query("TC1:TCARCNT?")
+        return int(raw)
+
+    def get_ar_delay(self) -> float:
+        raw = self.query("TC1:TCARDELAY?")
+        return float(raw)
+
+    def set_ar_delay(self, value: float) -> None:
+        self.set(f"TC1:TCARDELAY={f'{value:.1f}'}")
+
+    # --- Error status ---------------------------------------------------- #
+    def get_ext_status(self) -> int:
+        raw = self.query("TC1:TCEXTSTATUS?")
+        return int(raw)
+
+    def get_error_log(self) -> int:
+        raw = self.query("TC1:TCERRORLOG?")
+        return int(raw)
+
+    def get_error_status(self) -> int:
+        raw = self.query("TC1:TCERRORSTATUS?")
+        return int(raw)
+
+    def get_error_mask(self) -> int:
+        raw = self.query("TC1:TCERRORMASK?")
+        return int(raw)
+
+    def set_error_mask(self, value: int) -> None:
+        self.set(f"TC1:TCERRORMASK={int(value)}")
+
+    # --- Protections --------------------------------------------------- #
+    def get_rto_cef(self) -> int:
+        raw = self.query("TC1:TCRTOCEF?")
+        return int(raw)
+
+    def get_rto_cpe(self) -> int:
+        raw = self.query("TC1:TCRTOCPE?")
+        return int(raw)
+
+    def set_rto_cpe(self, value: int) -> None:
+        self.set(f"TC1:TCRTOCPE={int(value)}")
+
+    def get_rto_cplt(self) -> float:
+        raw = self.query("TC1:TCRTOCPLT?")
+        return float(raw)
+
+    def set_rto_cplt(self, value: float) -> None:
+        self.set(f"TC1:TCRTOCPLT={f'{value:.3f}'}")
+
+    def get_rto_cpht(self) -> float:
+        raw = self.query("TC1:TCRTOCPHT?")
+        return float(raw)
+
+    def set_rto_cpht(self, value: float) -> None:
+        self.set(f"TC1:TCRTOCPHT={f'{value:.3f}'}")
+
+    def get_ovpe(self) -> int:
+        raw = self.query("TC1:TCOVPE?")
+        return int(raw)
+
+    def set_ovpe(self, value: int) -> None:
+        self.set(f"TC1:TCOVPE={int(value)}")
+
+    def get_adjust_ovpv(self) -> float:
+        raw = self.query("TC1:TCADJUSTOVPV?")
+        return float(raw)
+
+    def set_adjust_ovpv(self, value: float) -> None:
+        self.set(f"TC1:TCADJUSTOVPV={f'{value:.1f}'}")
 
     # --- Safety -------------------------------------------------- #
     def emergency_stop(self) -> None:
