@@ -3,11 +3,13 @@ TCM-X107 settings dialog.
 
 Shows all 44 protocol parameters grouped by category.
 Read-only parameters are displayed as labels.
-Writable parameters have spin boxes / checkboxes and are written to the
-instrument immediately when the user changes them.
+Writable parameters have spin boxes / checkboxes; changes are buffered
+and written to the instrument only when the user clicks **Apply**.
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
@@ -67,6 +69,7 @@ class TcmSettingsDialog(QDialog):
 
         self._rows: list[_ParamRow] = []
         self._widgets: dict[str, object] = {}
+        self._pending: dict[str, Any] = {}
 
         self._build_rows()
         self._build_ui()
@@ -367,13 +370,41 @@ class TcmSettingsDialog(QDialog):
 
         btn_layout.addStretch()
 
-        self.btn_close = QPushButton(tr("btn.cancel"))
-        self.btn_close.clicked.connect(self.accept)
-        btn_layout.addWidget(self.btn_close)
+        self.btn_apply = QPushButton(tr("btn.apply"))
+        self.btn_apply.clicked.connect(self._apply_and_accept)
+        btn_layout.addWidget(self.btn_apply)
+
+        self.btn_cancel = QPushButton(tr("btn.cancel"))
+        self.btn_cancel.clicked.connect(self.reject)
+        btn_layout.addWidget(self.btn_cancel)
 
         main_layout = QVBoxLayout(self)
         main_layout.addWidget(scroll)
         main_layout.addLayout(btn_layout)
+
+    def _apply(self) -> None:
+        """Write all pending changes to the instrument and refresh the dialog.
+
+        If any write fails, an error dialog is shown and the remaining
+        pending changes are still attempted.  After finishing, the pending
+        buffer is cleared and the dialog is re-read from the instrument.
+        """
+        errors: list[str] = []
+        for key, value in list(self._pending.items()):
+            row = next((r for r in self._rows if r.key == key), None)
+            if row and row.setter:
+                try:
+                    row.setter(value)
+                except Exception as exc:
+                    errors.append(f"{row.label_key or key}: {exc}")
+        self._pending.clear()
+        if errors:
+            QMessageBox.warning(self, tr("err.generic"), "\n".join(errors))
+        self._refresh()
+
+    def _apply_and_accept(self) -> None:
+        self._apply()
+        self.accept()
 
     def _refresh(self) -> None:
         """Read all parameters from the instrument and update widgets."""
@@ -429,38 +460,15 @@ class TcmSettingsDialog(QDialog):
                     widget.blockSignals(False)
 
     def _on_bool_changed(self, key: str, state: int) -> None:
-        row = next((r for r in self._rows if r.key == key), None)
-        if row and row.setter:
-            try:
-                row.setter(1 if state else 0)
-            except Exception as exc:
-                QMessageBox.warning(self, tr("err.generic"), str(exc))
-                self._refresh()
+        self._pending[key] = 1 if state else 0
 
     def _on_int_changed(self, key: str, value: int) -> None:
-        row = next((r for r in self._rows if r.key == key), None)
-        if row and row.setter:
-            try:
-                row.setter(value)
-            except Exception as exc:
-                QMessageBox.warning(self, tr("err.generic"), str(exc))
-                self._refresh()
+        self._pending[key] = value
 
     def _on_float_changed(self, key: str, value: float) -> None:
-        row = next((r for r in self._rows if r.key == key), None)
-        if row and row.setter:
-            try:
-                row.setter(value)
-            except Exception as exc:
-                QMessageBox.warning(self, tr("err.generic"), str(exc))
-                self._refresh()
+        self._pending[key] = value
 
     def _on_option_changed(self, key: str, index: int) -> None:
         row = next((r for r in self._rows if r.key == key), None)
-        if row and row.setter and row.options:
-            value = row.options[index][1]
-            try:
-                row.setter(value)
-            except Exception as exc:
-                QMessageBox.warning(self, tr("err.generic"), str(exc))
-                self._refresh()
+        if row and row.options:
+            self._pending[key] = row.options[index][1]
