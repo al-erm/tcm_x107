@@ -262,8 +262,7 @@ class Keithley6487:
             self._check_errors()
         except Exception as exc:
             self.write(":SYST:ZCH OFF")
-            raise Keithley6487Error(f"Ошибка при начальной калибровке нуля: {exc}")
-
+            raise Keithley6487Error(f"Error during initial zero calibration: {exc}")
 
     # ------------------------------------------------------------------
     # Built-in voltage source (Keithley 6487)
