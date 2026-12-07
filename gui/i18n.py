@@ -54,13 +54,15 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "lbl.info": "Status",
         "lbl.info.no_fault": "No error",
         "lbl.info.fault": "Error",
-        "warn.tcm_output_off": "TCM-X107 output has been disabled by the instrument (current/voltage limit or protection). Heater output SW has been turned off on the interface.",
+        "warn.tcm_output_off": ("TCM-X107 output has been disabled by the instrument (current/voltage limit or "
+                                "protection). Heater output SW has been turned off on the interface."),
         "btn.tcm_settings": "TCM settings",
 
         # --- Window TCM-X107 settings -----------------------------------
         "dlg.tcm_settings_title": "TCM-X107 Settings",
         "btn.refresh": "Refresh",
         "btn.apply": "Apply",
+        "btn.apply_and_close": "Apply and Close",
 
         "dlg.tcm_settings_group_system": "System / Status",
         "dlg.tcm_settings_group_telemetry": "Telemetry",
@@ -214,6 +216,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "err.title_safety": "Safety",
         "err.temp_range": "Temperature out of range [{min}, {max}]",
         "err.generic": "Error",
+        "err.auto_tune_enable_output_failed": "Failed to switch TCM output ON to start Auto Tune: {exc}",
         "err.not_connected_keithley": "Instrument not connected",
         "err.connect_tcm_first": "Connect TCM-X107 first",
         "status.settings_saved": "Settings saved",
@@ -263,13 +266,15 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "lbl.info": "Статус",
         "lbl.info.no_fault": "Ошибок нет",
         "lbl.info.fault": "Ошибка",
-        "warn.tcm_output_off": "Выход терморегулятора отключён прибором (предел тока/напряжения или защита). Выход SW на интерфейсе выключен.",
+        "warn.tcm_output_off": ("Выход терморегулятора отключён прибором (предел тока/напряжения или защита). "
+                                "Выход SW на интерфейсе выключен."),
         "btn.tcm_settings": "Настройки TCM",
 
         # --- Window TCM-X107 settings -----------------------------------
         "dlg.tcm_settings_title": "Настройки TCM-X107",
         "btn.refresh": "Обновить",
         "btn.apply": "Применить",
+        "btn.apply_and_close": "Применить и закрыть",
 
         "dlg.tcm_settings_group_system": "Система / статус",
         "dlg.tcm_settings_group_telemetry": "Телеметрия",
@@ -423,6 +428,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "err.title_safety": "Безопасность",
         "err.temp_range": "Температура вне диапазона [{min}, {max}]",
         "err.generic": "Ошибка",
+        "err.auto_tune_enable_output_failed": "Не удалось включить выход TCM для запуска автонастройки: {exc}",
         "err.not_connected_keithley": "Прибор не подключён",
         "err.connect_tcm_first": "Сначала подключите TCM-X107",
         

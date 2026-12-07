@@ -396,6 +396,7 @@ class MainWindow(QMainWindow):
         # Stem lines / outlier highlights for the current-samples plot (drawn on plot_samples)
         self._stem_lines: list = []
         self._scatter_items: list = []
+        self._auto_tune_active = False  # True while Auto Tune is running from TcmSettingsDialog
 
         self.settings = SettingsManager()
 
@@ -921,6 +922,14 @@ class MainWindow(QMainWindow):
             )
             self.lbl_oe_text.setText(tr("lamp.oe.off"))
 
+    def set_auto_tune_active(self, active: bool) -> None:
+        """Mark Auto Tune as active/inactive.
+
+        While Auto Tune is running from TcmSettingsDialog, the main window
+        must not show the "output lost" warning when TCOE goes to 0.
+        """
+        self._auto_tune_active = bool(active)
+
     def _emergency_stop(self) -> None:
         if self._worker is not None:
             self._stop_worker()
@@ -1420,10 +1429,9 @@ class MainWindow(QMainWindow):
                         self.tcm.set_sw(0)
                     except Exception:
                         pass
-                    QMessageBox.warning(
-                        self, tr("dlg.tcm_settings_title"),
-                        tr("warn.tcm_output_off"),
-                    )
+                    if not self._auto_tune_active:
+                        QMessageBox.warning(self, tr("dlg.tcm_settings_title"), tr("warn.tcm_output_off"))
+                    self._auto_tune_active = False
 
             except Exception:
                 pass

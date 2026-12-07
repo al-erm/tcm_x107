@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QGroupBox, QFormLayout,
     QLabel, QPushButton, QDoubleSpinBox, QSpinBox, QCheckBox,
@@ -65,7 +65,7 @@ class TcmSettingsDialog(QDialog):
         self.tcm = tcm
         self.setWindowTitle(tr("dlg.tcm_settings_title"))
         self.setModal(True)
-        self.resize(700, 800)
+        self.resize(500, 800)
 
         self._rows: list[_ParamRow] = []
         self._widgets: dict[str, object] = {}
@@ -74,6 +74,10 @@ class TcmSettingsDialog(QDialog):
         self._build_rows()
         self._build_ui()
         self._refresh()
+
+        # Timer for polling Auto Tune progress while the dialog is open
+        self._tune_timer = QTimer(self)
+        self._tune_timer.timeout.connect(self._refresh_tune_status)
 
     def _build_rows(self) -> None:
         t = self.tcm
@@ -371,8 +375,12 @@ class TcmSettingsDialog(QDialog):
         btn_layout.addStretch()
 
         self.btn_apply = QPushButton(tr("btn.apply"))
-        self.btn_apply.clicked.connect(self._apply_and_accept)
+        self.btn_apply.clicked.connect(lambda: self._apply(enable_output_after=True))
         btn_layout.addWidget(self.btn_apply)
+
+        self.btn_apply_and_close = QPushButton(tr("btn.apply_and_close"))
+        self.btn_apply_and_close.clicked.connect(self._apply_and_accept)
+        btn_layout.addWidget(self.btn_apply_and_close)
 
         self.btn_cancel = QPushButton(tr("btn.cancel"))
         self.btn_cancel.clicked.connect(self.reject)
@@ -382,28 +390,50 @@ class TcmSettingsDialog(QDialog):
         main_layout.addWidget(scroll)
         main_layout.addLayout(btn_layout)
 
-    def _apply(self) -> None:
+    def _apply(self, enable_output_after: bool = False) -> None:
         """Write all pending changes to the instrument and refresh the dialog.
 
         If any write fails, an error dialog is shown and the remaining
         pending changes are still attempted.  After finishing, the pending
         buffer is cleared and the dialog is re-read from the instrument.
+
+        If enable_output_after is True and Auto Tune (pid_cal=4) was
+        successfully written, the TCM output (SW) is switched ON so that
+        autotuning starts immediately.
         """
         errors: list[str] = []
+        pid_cal_set_to_auto_tune = False
         for key, value in list(self._pending.items()):
             row = next((r for r in self._rows if r.key == key), None)
             if row and row.setter:
                 try:
                     row.setter(value)
+                    if key == "pid_cal" and value == 4:
+                        pid_cal_set_to_auto_tune = True
                 except Exception as exc:
                     errors.append(f"{row.label_key or key}: {exc}")
         self._pending.clear()
+
+        if pid_cal_set_to_auto_tune:
+            parent = self.parent()
+            if parent is not None and hasattr(parent, "set_auto_tune_active"):
+                parent.set_auto_tune_active(True)
+            if enable_output_after:
+                try:
+                    self.tcm.set_sw(1)
+                    # Start polling Auto Tune progress so the user sees percentages
+                    self._tune_timer.start(1000)
+                except Exception as exc:
+                    errors.append(tr("err.auto_tune_enable_output_failed").format(exc=exc))
+
         if errors:
             QMessageBox.warning(self, tr("err.generic"), "\n".join(errors))
         self._refresh()
 
     def _apply_and_accept(self) -> None:
-        self._apply()
+        # "Apply and Close": write parameters but do NOT switch the output ON.
+        # Autotuning will start when the user switches the output ON in the main window.
+        self._apply(enable_output_after=False)
         self.accept()
 
     def _refresh(self) -> None:
@@ -459,6 +489,24 @@ class TcmSettingsDialog(QDialog):
                     widget.setValue(0)
                     widget.blockSignals(False)
 
+    def _refresh_tune_status(self) -> None:
+        """Poll Auto Tune progress (%) while the dialog is open.
+
+        Stops automatically when progress reaches 100 (tuning finished).
+        """
+        row = next((r for r in self._rows if r.key == "tune_status"), None)
+        if row is None or row.key not in self._widgets:
+            return
+        try:
+            value = int(row.getter())
+        except Exception:
+            return
+        widget = self._widgets[row.key]
+        if isinstance(widget, QLabel):
+            widget.setText(f"{value}")
+        if value >= 100:
+            self._tune_timer.stop()
+
     def _on_bool_changed(self, key: str, state: int) -> None:
         self._pending[key] = 1 if state else 0
 
@@ -472,3 +520,8 @@ class TcmSettingsDialog(QDialog):
         row = next((r for r in self._rows if r.key == key), None)
         if row and row.options:
             self._pending[key] = row.options[index][1]
+
+    def closeEvent(self, event) -> None:
+        """Stop the Auto Tune progress timer when the dialog is closed."""
+        self._tune_timer.stop()
+        super().closeEvent(event)

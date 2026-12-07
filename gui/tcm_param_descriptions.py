@@ -200,9 +200,15 @@ PARAM_DESCRIPTIONS: dict[str, dict[str, str]] = {
     },
     "pid_cal": {
         "en": ("PID algorithm: 0 = Positional, 1 = Incremental, 2 = Max + Out, 3 = Max - Out, 4 = Auto "
-               "Tune.\nAuto Tune measures system response and calculates PID parameters automatically."),
+               "Tune.\nAuto Tune measures system response and calculates PID parameters automatically.\n\n"
+               "- Clicking 'Apply' writes Auto Tune and switches the output ON so tuning starts immediately.\n"
+               "- Clicking 'Apply and Close' writes Auto Tune without switching the output ON; tuning starts "
+               "when you switch the output ON in the main window."),
         "ru": ("Алгоритм ПИД: 0 = Позиционный, 1 = Инкрементальный, 2 = Max + Out, 3 = Max - Out, 4 = Авто "
-               "тюнинг.\nАвто тюнинг измеряет отклик системы и автоматически рассчитывает параметры ПИД."),
+               "тюнинг.\nАвто тюнинг измеряет отклик системы и автоматически рассчитывает параметры ПИД.\n\n"
+               "- Кнопка 'Применить' записывает Авто тюнинг и включает выход, чтобы настройка началась сразу.\n"
+               "- Кнопка 'Применить и закрыть' записывает Авто тюнинг без включения выхода; настройка начнётся, "
+               "когда вы включите выход в главном окне."),
     },
     "tune_status": {
         "en": "Auto Tune progress (%).\n100 = completed. The output turns off automatically when done.",
